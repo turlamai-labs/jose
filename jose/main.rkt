@@ -4,8 +4,14 @@
 ;; by slice; nothing is re-exported until its RFC vectors pass. Each
 ;; module carries its own contracts.
 
-(require "base64url.rkt")
+(require "base64url.rkt"
+         "jwk.rkt"
+         "jws.rkt")
 
-(provide jose-version (all-from-out "base64url.rkt"))
+(provide
+ jose-version
+ (all-from-out "base64url.rkt")
+ (all-from-out "jwk.rkt")
+ (all-from-out "jws.rkt"))
 
-(define jose-version "0.1")
+(define jose-version "0.2")

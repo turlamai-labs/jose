@@ -12,6 +12,10 @@ planned consumer: the family IdP.
 ## Source map
 
 - `jose/base64url.rkt` — RFC 7515 base64url codec (unpadded output, strict canonical decode)
+- `jose/jwk.rkt` — JWK/JWKS parsing (oct, RSA public; RFC 7517/7518)
+- `jose/jws.rkt` — JWS compact: HS256/384/512 sign+verify, RS256/384/512 verify (RFC 7515)
+- `jose/private/sha2.rkt` — pure-Racket SHA-256/384/512, constants derived not transcribed
+- `jose/private/hmac.rkt` — HMAC (RFC 2104)
 - `jose/main.rkt` — public re-exports; a module appears here only after its RFC vectors pass
 - `jose-test/` — reference vectors and negative cases
 - `jose-doc/` — Scribble manual
