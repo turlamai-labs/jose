@@ -40,10 +40,67 @@ misplaced padding.
 (base64url-decode "Zm9vYmFy")
 ]}
 
+@section[#:tag "jwk"]{JWK and JWKS}
+
+JWK parsing (RFC 7517) with key material decoded per JWA (RFC 7518
+sections 6.2 and 6.3), restricted to the key types the supported JWS
+algorithms use: @litchar{oct} symmetric keys and @litchar{RSA} public
+keys. Private RSA parameters are accepted on input and ignored; only
+@litchar{n} and @litchar{e} are retained for verification.
+
+@defproc[(jwk-parse [in (or/c string? hash?)]) jwk?]{
+
+Parses one JWK from its JSON text or a parsed JSON object (symbol keys,
+as produced by @racket[string->jsexpr]). Raises
+@racket[exn:fail:contract?] for a non-object, a missing or unsupported
+@litchar{kty}, or a member that is not a string or not valid base64url.
+
+@racketblock[
+(jwk-kid (jwk-parse "{\"kty\": \"RSA\", \"kid\": \"key-1\", \"n\": \"...\", \"e\": \"AQAB\"}"))
+]}
+
+@defproc[(jwks-parse [in (or/c string? hash?)]) (listof jwk?)]{
+
+Parses a JWK Set: a JSON object whose @litchar{keys} is an array of
+JWK objects. Every key must parse; @racket[jwk-parse] decides what is
+acceptable. Callers that need to skip unsupported keys can parse the
+array themselves with @racket[jwk-parse].}
+
+@defproc[(jwk? [v any/c]) boolean?]{
+True for a parsed key of either supported type.}
+
+@defproc[(jwk-oct? [v any/c]) boolean?]{
+True for an @litchar{oct} key.}
+
+@defproc[(jwk-rsa? [v any/c]) boolean?]{
+True for an @litchar{RSA} public key.}
+
+@deftogether[(
+@defproc[(jwk-kty [jwk jwk?]) string?]
+@defproc[(jwk-kid [jwk jwk?]) (or/c string? #f)]
+@defproc[(jwk-alg [jwk jwk?]) (or/c string? #f)]
+@defproc[(jwk-use [jwk jwk?]) (or/c string? #f)]
+@defproc[(jwk-oct-k [jwk jwk-oct?]) bytes?]
+@defproc[(jwk-rsa-n [jwk jwk-rsa?]) exact-positive-integer?]
+@defproc[(jwk-rsa-e [jwk jwk-rsa?]) exact-positive-integer?]
+)]{
+Key members: @litchar{kty} is always present; @litchar{kid},
+@litchar{alg} and @litchar{use} are @racket[#f] when absent. The
+@litchar{oct} key material is the decoded @litchar{k} bytes; the RSA
+modulus and exponent are decoded unsigned integers.}
+
+@section{Verification keys}
+
+@defproc[(jwk->verification-key [jwk (or/c jwk-oct? jwk-rsa?)]) any/c]{
+
+Bridges a parsed JWK to the key value @litchar{jws-verify} expects:
+@litchar{oct} keys become HMAC secrets, @litchar{RSA} keys become RSA
+public keys. @litchar{jwk->key} is the same function.}
+
 @section{Roadmap}
 
 Later slices add JWS compact verification (HS/RS families, then EdDSA
 via the family @hyperlink["https://github.com/turlamai-labs"]{ed25519}
-package where applicable), JWK parsing and rotation support, and JWE.
+package where applicable), JWKS rotation support, and JWE.
 Every algorithm ships with its RFC test vectors before it appears in
 this manual.
