@@ -38,7 +38,7 @@ jobs:
       - name: Test
         run: raco test -p jose
       - name: Run committed quickstart
-        run: racket examples/quickstart.rkt
+        run: racket examples/jose-quickstart.rkt
       - name: Build documentation
         # Documentation is platform independent; retain Racket 9.0 + 9.3 checks.
         if: matrix.os == 'ubuntu-latest'

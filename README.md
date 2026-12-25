@@ -23,7 +23,7 @@ raco pkg install https://github.com/turlamai-labs/jose.git
 (base64url-decode "Zm9vYmFy")           ; => #"foobar"
 ```
 
-The executable version of this example is [examples/quickstart.rkt](examples/quickstart.rkt); CI runs it on every push.
+The executable version of this example is [examples/jose-quickstart.rkt](examples/jose-quickstart.rkt); CI runs it on every push.
 
 ## API documentation
 
@@ -36,7 +36,7 @@ git clone https://github.com/turlamai-labs/jose && cd jose
 raco pkg install --auto --link .
 raco test -p jose
 raco setup --doc-index --check-pkg-deps --pkgs jose
-racket examples/quickstart.rkt
+racket examples/jose-quickstart.rkt
 ```
 
 CI runs these on Linux, macOS and Windows against Racket 9.0 and 9.3. Report vulnerabilities privately via GitHub security advisories (see [SECURITY.md](SECURITY.md)).

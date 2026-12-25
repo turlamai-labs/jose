@@ -23,7 +23,7 @@ raco pkg install https://github.com/turlamai-labs/jose.git
 (base64url-decode "Zm9vYmFy")           ; => #"foobar"
 ```
 
-可执行版本见 [examples/quickstart.rkt](examples/quickstart.rkt),CI 每次推送都会运行。
+可执行版本见 [examples/jose-quickstart.rkt](examples/jose-quickstart.rkt),CI 每次推送都会运行。
 
 ## API 文档
 
@@ -36,7 +36,7 @@ git clone https://github.com/turlamai-labs/jose && cd jose
 raco pkg install --auto --link .
 raco test -p jose
 raco setup --doc-index --check-pkg-deps --pkgs jose
-racket examples/quickstart.rkt
+racket examples/jose-quickstart.rkt
 ```
 
 CI 在 Linux、macOS、Windows 上对 Racket 9.0 与 9.3 运行以上检查。漏洞请通过 GitHub 安全通告私密报告(见 [SECURITY.md](SECURITY.md))。

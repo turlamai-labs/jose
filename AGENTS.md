@@ -15,7 +15,7 @@ planned consumer: the family IdP.
 - `jose/main.rkt` — public re-exports; a module appears here only after its RFC vectors pass
 - `jose-test/` — reference vectors and negative cases
 - `jose-doc/` — Scribble manual
-- `examples/quickstart.rkt` — committed example, executed by CI
+- `examples/jose-quickstart.rkt` — committed example, executed by CI
 
 ## Required checks
 
@@ -23,7 +23,7 @@ planned consumer: the family IdP.
 raco pkg install --auto --link .        # once, from the repo root
 raco test -p jose
 raco setup --doc-index --check-pkg-deps --pkgs jose
-racket examples/quickstart.rkt
+racket examples/jose-quickstart.rkt
 ```
 
 ## Family contracts
