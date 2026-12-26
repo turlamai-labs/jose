@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `jose/sha2`: public `sha256` (the implementation JWS already uses) so
+  family packages such as oidc-client can build PKCE S256 challenges
+  without a second SHA-2.
+
 ## 0.1
 
 - Initial repository slice: base64url codec per RFC 4648 section 5 as
