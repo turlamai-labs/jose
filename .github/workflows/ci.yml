@@ -17,14 +17,19 @@ concurrency:
 
 jobs:
   test:
-    name: Racket ${{ matrix.racket }} on ${{ runner.os }}
+    name: Racket ${{ matrix.racket }} on ${{ matrix.os.name }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        os: [[self-hosted, linux, x64], macos-vmpal, [self-hosted, windows, x64]]
+        # Job-level names may read `matrix` but not `runner`; keep a plain
+        # label next to the runner labels so the check name stays readable.
+        os:
+          - { name: linux, runner: [self-hosted, linux, x64] }
+          - { name: macos, runner: macos-vmpal }
+          - { name: windows, runner: [self-hosted, windows, x64] }
         racket: ["9.0", "9.3"]
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.os.runner }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Use the Racket preinstalled on the shared runner
@@ -42,7 +47,14 @@ jobs:
             echo "$HOME/tools/openssl/bin" >> "$GITHUB_PATH"
           fi
       - name: Install package
-        run: raco pkg install --auto --no-docs --name jose --link
+        shell: bash
+        run: |
+          # A cancelled job can leave the package linked in the runner's user
+          # scope (infra-check#16), and a second link then fails.
+          for scope in installation user; do
+            raco pkg uninstall --force --batch --no-setup --scope "$scope" jose 2>/dev/null || true
+          done
+          raco pkg install --auto --no-docs --name jose --link
       - name: Test
         run: raco test -p jose
       - name: Run committed quickstart
