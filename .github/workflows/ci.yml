@@ -47,7 +47,14 @@ jobs:
             echo "$HOME/tools/openssl/bin" >> "$GITHUB_PATH"
           fi
       - name: Install package
-        run: raco pkg install --auto --no-docs --name jose --link
+        shell: bash
+        run: |
+          # A cancelled job can leave the package linked in the runner's user
+          # scope (infra-check#16), and a second link then fails.
+          for scope in installation user; do
+            raco pkg uninstall --force --batch --no-setup --scope "$scope" jose 2>/dev/null || true
+          done
+          raco pkg install --auto --no-docs --name jose --link
       - name: Test
         run: raco test -p jose
       - name: Run committed quickstart
