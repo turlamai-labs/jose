@@ -2,12 +2,13 @@
 
 纯 Racket 的 JOSE 原语:[RFC 7515](https://www.rfc-editor.org/rfc/rfc7515)(JWS)、[RFC 7516](https://www.rfc-editor.org/rfc/rfc7516)(JWE)、[RFC 7517](https://www.rfc-editor.org/rfc/rfc7517)(JWK),为 Racket 应用提供签名、验证与密钥材料的底层处理。
 
-状态:预发布(0.1.x 提供	base64url 编解码;JWS/JWE/JWK 按切片推进,每个算法以其 RFC 测试向量为门禁)。尚未发布到 Racket 包目录,从本仓库安装。Racket 9.0+,无系统依赖。
+状态:v0.2——base64url、SHA-2、HMAC、JWK/JWKS 解析、JWS(HS256/384/512 签验 + RS256/384/512 验证),每个算法以 RFC 测试向量为门禁。已发布到 [Racket 包目录](https://pkgs.racket-lang.org/package/jose);Racket 9.0+,无系统依赖。
 
 ## 安装
 
 ```sh
-raco pkg install https://github.com/turlamai-labs/jose.git
+raco pkg install jose
+# 源码安装:raco pkg install https://github.com/turlamai-labs/jose.git
 ```
 
 ## 快速上手
