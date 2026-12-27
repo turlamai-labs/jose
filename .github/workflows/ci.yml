@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   test:
-    name: Racket ${{ matrix.racket }} on ${{ runner.os }}
+    name: Racket ${{ matrix.racket }} on ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
