@@ -2,8 +2,10 @@ name: CI
 
 on:
   push:
+    paths-ignore: ["README.md", "README.zh-CN.md"]
     branches: [main]
   pull_request:
+    paths-ignore: ["README.md", "README.zh-CN.md"]
 
 permissions:
   contents: read
@@ -25,27 +27,20 @@ jobs:
         # Job-level names may read `matrix` but not `runner`; keep a plain
         # label next to the runner labels so the check name stays readable.
         os:
-          - { name: linux, runner: [self-hosted, linux, x64] }
-          - { name: macos, runner: macos-vmpal }
-          - { name: windows, runner: [self-hosted, windows, x64] }
+          - { name: linux, runner: ubuntu-latest }
+          - { name: macos, runner: macos-15 }
+          - { name: windows, runner: windows-latest }
         racket: ["9.0", "9.3"]
     runs-on: ${{ matrix.os.runner }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - name: Use the Racket preinstalled on the shared runner
-        shell: bash
-        run: |
-          # Racket is preinstalled on every shared self-hosted runner.
-          version="${{ matrix.racket }}"
-          case "$version" in stable|current) version=9.3 ;; esac
-          echo "$HOME/tools/racket-$version/bin" >> "$GITHUB_PATH"
-          if [ -d "$HOME/tools/cmake/CMake.app/Contents/bin" ]; then
-            echo "$HOME/tools/cmake/CMake.app/Contents/bin" >> "$GITHUB_PATH"
-          fi
-          # The system openssl is LibreSSL without Ed25519.
-          if [ -d "$HOME/tools/openssl/bin" ]; then
-            echo "$HOME/tools/openssl/bin" >> "$GITHUB_PATH"
-          fi
+      - uses: Bogdanp/setup-racket@2466913449df77df2bad149d1f2fc4e1ea4795dd # v1.15
+        with:
+          version: ${{ matrix.racket }}
+          architecture: ${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}
+          distribution: full
+          variant: CS
+
       - name: Install package
         shell: bash
         run: |
