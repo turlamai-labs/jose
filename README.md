@@ -2,7 +2,7 @@
 
 Pure-Racket JOSE primitives — [RFC 7515](https://www.rfc-editor.org/rfc/rfc7515) (JWS), [RFC 7516](https://www.rfc-editor.org/rfc/rfc7516) (JWE), [RFC 7517](https://www.rfc-editor.org/rfc/rfc7517) (JWK) — for signing, verification and key-material handling in Racket applications.
 
-Status: v0.2 — base64url, SHA-2, HMAC, JWK/JWKS parsing, and JWS with HS256/384/512 sign+verify plus RS256/384/512 verify, every algorithm gated on RFC test vectors. Published on the [Racket package catalog](https://pkgs.racket-lang.org/package/jose); Racket 9.0+, no system dependencies.
+Status: v0.3 — base64url, SHA-2, HMAC, JWK/JWKS parsing, JWS with HS256/384/512 sign+verify, RS256/384/512 verify, and EdDSA (Ed25519) sign+verify, every algorithm gated on RFC test vectors. Published on the [Racket package catalog](https://pkgs.racket-lang.org/package/jose); Racket 9.0+, no system dependencies.
 
 ## Install
 
