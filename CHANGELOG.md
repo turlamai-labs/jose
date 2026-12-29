@@ -23,6 +23,8 @@
   (S + L rejected), non-canonical and wrong-size inputs, plus OpenSSL
   cross-validation of the RFC signatures through raw SPKI keys where
   the CLI supports Ed25519 (LibreSSL builds skip silently).
+- `jose/digest.rkt` re-exports the SHA-2 digests as a public surface
+  for JOSE-adjacent protocols (PKCE S256 challenges first).
 
 ## 0.1
 

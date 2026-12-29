@@ -5,12 +5,14 @@
 ;; module carries its own contracts.
 
 (require "base64url.rkt"
+         "digest.rkt"
          "jwk.rkt"
          "jws.rkt")
 
 (provide
  jose-version
  (all-from-out "base64url.rkt")
+ (all-from-out "digest.rkt")
  (all-from-out "jwk.rkt")
  (all-from-out "jws.rkt"))
 

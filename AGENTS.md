@@ -14,6 +14,7 @@ planned consumer: the family IdP.
 - `jose/base64url.rkt` — RFC 7515 base64url codec (unpadded output, strict canonical decode)
 - `jose/jwk.rkt` — JWK/JWKS parsing (oct, RSA public; RFC 7517/7518)
 - `jose/jws.rkt` — JWS compact: HS256/384/512 sign+verify, RS256/384/512 verify (RFC 7515)
+- `jose/digest.rkt` — public SHA-2 digests (FIPS 180-4) for JOSE-adjacent protocols
 - `jose/private/sha2.rkt` — pure-Racket SHA-256/384/512, constants derived not transcribed
 - `jose/private/hmac.rkt` — HMAC (RFC 2104)
 - `jose/private/ed25519.rkt` — pure-Racket Ed25519 (RFC 8032), constants derived in code
