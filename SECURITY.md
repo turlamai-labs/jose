@@ -14,6 +14,20 @@ Report privately via GitHub security advisories for this repository
 unreleased vulnerability. You will get a response within a few days;
 fixes land on `main` and are released as a patch version.
 
+## Per-module threat boundaries
+
+- `base64url`: decoding is strict canonical; malleable encodings fail
+  closed rather than aliasing key material.
+- `private/sha2`, `private/hmac`: pure Racket, no side channels beyond
+  interpreter timing; comparisons at the JWS layer reduce over all
+  bytes.
+- `private/ed25519`: point decoding rejects non-canonical y (y >= p),
+  off-curve inputs and inconsistent sign bits, and verification
+  rejects non-canonical S (S >= L), so malleable signatures cannot
+  replay under a different encoding. Scalar arithmetic runs on exact
+  integers; timing is not constant-time; signing with a
+  private key on hardware shared with an attacker is out of scope.
+
 ## Trust model and limitations
 
 - **Not constant time.** Racket bignum arithmetic leaks timing and

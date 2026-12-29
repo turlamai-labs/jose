@@ -2,7 +2,7 @@
 
 (define name "jose")
 (define collection 'multi)
-(define version "0.2")
+(define version "0.3")
 (define pkg-desc "Pure-Racket JOSE: JWS, JWE and JWK (RFC 7515-7517)")
 (define pkg-authors '(turlamai))
 (define license 'Apache-2.0)

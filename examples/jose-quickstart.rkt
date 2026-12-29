@@ -21,4 +21,16 @@
 (printf "verified payload: ~a\n" (jws-payload verified))
 (unless (equal? (jws-payload verified) #"hello, jws")
   (error 'quickstart "sign/verify round-trip mismatch"))
+
+;; EdDSA (RFC 8037): Ed25519 keypair, sign, verify
+(define-values (ed-pk ed-sk)
+  (make-ed25519-keypair
+   (base64url-decode
+    "nWGxne_9WmC6hEr0kuwsxERJxWl7MmkZcDusAxyuf2A")))
+(define ed-token (jws-sign #"hello, eddsa" (hasheq 'typ "JWT")
+                           ed-sk #:alg 'EdDSA))
+(define ed-verified (jws-verify ed-token ed-pk #:algorithms '(EdDSA)))
+(printf "eddsa payload: ~a\n" (jws-payload ed-verified))
+(unless (equal? (jws-payload ed-verified) #"hello, eddsa")
+  (error 'quickstart "EdDSA round-trip mismatch"))
 (displayln "quickstart ok")

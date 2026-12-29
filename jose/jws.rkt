@@ -2,8 +2,10 @@
 
 ;; JWS compact serialization (RFC 7515): parsing, HS256/384/512
 ;; signing and verification, RS256/384/512 verification (RSASSA-
-;; PKCS1-v1_5, RFC 7518 section 3.3, verification only). Safe
-;; defaults throughout: a non-empty algorithm allow-list is required,
+;; PKCS1-v1_5, RFC 7518 section 3.3, verification only), and
+;; EdDSA/Ed25519 signing and verification over the raw signing input
+;; (PureEdDSA, RFC 8037 section 3.1, RFC 8032). Safe defaults
+;; throughout: a non-empty algorithm allow-list is required,
 ;; "alg":"none" is never accepted, unrecognized "crit" extensions and
 ;; the RFC 7797 "b64" parameter are rejected, and signature
 ;; comparison reduces over all bytes rather than short-circuiting.
@@ -14,18 +16,33 @@
  (contract-out
   [jws-parse (-> string? jws?)]
   [jws-verify
-   (->* (string? (or/c hmac-key? rsa-public-key?))
+   (->* (string? (or/c hmac-key? rsa-public-key? ed25519-public-key?))
         (#:algorithms (non-empty-listof symbol?))
         verified-jws?)]
   [jws-sign
-   (->* (bytes? (or/c bytes? hash?) hmac-key?)
-        (#:alg (or/c 'HS256 'HS384 'HS512))
+   (->* (bytes? (or/c bytes? hash?) (or/c hmac-key? ed25519-private-key?))
+        (#:alg (or/c 'HS256 'HS384 'HS512 'EdDSA))
         string?)]
   [hmac-key? (-> any/c boolean?)]
   [rsa-public-key? (-> any/c boolean?)]
+  [ed25519-public-key? (-> any/c boolean?)]
+  [ed25519-private-key? (-> any/c boolean?)]
   [make-hmac-key (-> bytes? hmac-key?)]
   [make-rsa-public-key
    (-> exact-positive-integer? exact-positive-integer? rsa-public-key?)]
+  [make-ed25519-public-key
+   (-> (and/c bytes? (lambda (b) (= (bytes-length b) 32)))
+       ed25519-public-key?)]
+  [make-ed25519-private-key
+   (-> (and/c bytes? (lambda (b) (= (bytes-length b) 32)))
+       ed25519-private-key?)]
+  [make-ed25519-keypair
+   (-> (and/c bytes? (lambda (b) (= (bytes-length b) 32)))
+       (values ed25519-public-key? ed25519-private-key?))]
+  [ed25519-keypair-seed
+   (-> ed25519-private-key? (and/c bytes? (lambda (b) (= (bytes-length b) 32))))]
+  [ed25519-public-key-a
+   (-> ed25519-public-key? (and/c bytes? (lambda (b) (= (bytes-length b) 32))))]
   [exn:fail:jws? (-> any/c boolean?)]
   [exn:fail:jws-reason (-> exn:fail:jws? symbol?)]
   [jws? (-> any/c boolean?)]
@@ -34,12 +51,16 @@
   [jws-payload (-> jws? bytes?)]
   [jws-signature (-> jws? bytes?)]
   [verified-jws? (-> any/c boolean?)]
-  [jwk->key (-> (or/c jwk-oct? jwk-rsa?) (or/c hmac-key? rsa-public-key?))]
-  [jwk->verification-key (-> (or/c jwk-oct? jwk-rsa?)
-                             (or/c hmac-key? rsa-public-key?))]))
+  [jwk->key (-> (or/c jwk-oct? jwk-rsa? jwk-okp?)
+                (or/c hmac-key? rsa-public-key?
+                     ed25519-public-key? ed25519-private-key?))]
+  [jwk->verification-key (-> (or/c jwk-oct? jwk-rsa? jwk-okp?)
+                             (or/c hmac-key? rsa-public-key?
+                                  ed25519-public-key?))]))
 
 (require "base64url.rkt"
          "jwk.rkt"
+         "private/ed25519.rkt"
          "private/hmac.rkt"
          "private/sha2.rkt")
 
@@ -48,6 +69,8 @@
 (struct verified-jws jws ())
 (struct hmac-key (secret))
 (struct rsa-public-key (n e))
+(struct ed25519-public-key (a))
+(struct ed25519-private-key (seed))
 
 (define (make-hmac-key secret-bytes)
   (unless (bytes? secret-bytes)
@@ -56,6 +79,25 @@
 
 (define (make-rsa-public-key n e)
   (rsa-public-key n e))
+
+(define (check-32 who b)
+  (unless (and (bytes? b) (= (bytes-length b) 32))
+    (raise-argument-error who "32-byte bytes?" b))
+  b)
+
+(define (make-ed25519-public-key a)
+  (ed25519-public-key (check-32 'make-ed25519-public-key a)))
+
+(define (make-ed25519-private-key seed)
+  (ed25519-private-key (check-32 'make-ed25519-private-key seed)))
+
+(define (make-ed25519-keypair seed)
+  (check-32 'make-ed25519-keypair seed)
+  (define-values (pub _) (ed25519-keypair seed))
+  (values (ed25519-public-key pub) (ed25519-private-key seed)))
+
+(define (ed25519-keypair-seed key)
+  (ed25519-private-key-seed key))
 
 (define (fail reason message)
   (raise (exn:fail:jws message (current-continuation-marks) reason)))
@@ -150,7 +192,13 @@
       [(HS256) (hmac-sha256 (hmac-key-secret key) signing-input)]
       [(HS384) (hmac-sha384 (hmac-key-secret key) signing-input)]
       [(HS512) (hmac-sha512 (hmac-key-secret key) signing-input)]
-      [else (fail 'unsupported-alg "jws-sign supports HS256/HS384/HS512 only")]))
+      [(EdDSA)
+       (unless (ed25519-private-key? key)
+         (fail 'key-type-mismatch
+               "EdDSA signing requires an ed25519-private-key"))
+       (ed25519-sign (ed25519-private-key-seed key) signing-input)]
+      [else (fail 'unsupported-alg
+                  "jws-sign supports HS256/HS384/HS512/EdDSA only")]))
   (string-append header-b64 "." payload-b64 "." (base64url-encode mac)))
 
 ;; --- RSA verification (RFC 8017 section 8.2.2 simplified) -----------
@@ -267,6 +315,13 @@
          [(RS512) (sha512 signing-input)]))
      (rsa-verify alg (rsa-public-key-n key) (rsa-public-key-e key)
                  digest (jws-signature j))]
+    [(EdDSA)
+     (unless (ed25519-public-key? key)
+       (fail 'key-type-mismatch
+             "EdDSA verification requires an ed25519-public-key"))
+     (unless (ed25519-verify? (ed25519-public-key-a key)
+                              signing-input (jws-signature j))
+       (fail 'signature-mismatch "EdDSA signature does not verify"))]
     [else (fail 'unsupported-alg
                 (format "algorithm ~a is not supported" alg))])
   (verified-jws (jws-header-bytes j) (jws-payload j)
@@ -278,6 +333,16 @@
   (cond
     [(jwk-oct? jwk) (hmac-key (jwk-oct-k jwk))]
     [(jwk-rsa? jwk) (rsa-public-key (jwk-rsa-n jwk) (jwk-rsa-e jwk))]
-    [else (raise-argument-error 'jwk->key "(or/c jwk-oct? jwk-rsa?)" jwk)]))
+    [(jwk-okp? jwk)
+     (cond
+       [(jwk-okp-d jwk)
+        (make-ed25519-private-key (jwk-okp-d jwk))]
+       [else (make-ed25519-public-key (jwk-okp-x jwk))])]
+    [else
+     (raise-argument-error 'jwk->key "(or/c jwk-oct? jwk-rsa? jwk-okp?)"
+                           jwk)]))
 
-(define jwk->verification-key jwk->key)
+(define (jwk->verification-key jwk)
+  (cond
+    [(jwk-okp? jwk) (make-ed25519-public-key (jwk-okp-x jwk))]
+    [else (jwk->key jwk)]))

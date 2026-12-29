@@ -14,4 +14,4 @@
  (all-from-out "jwk.rkt")
  (all-from-out "jws.rkt"))
 
-(define jose-version "0.2")
+(define jose-version "0.3")

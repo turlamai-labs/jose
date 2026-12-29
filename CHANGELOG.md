@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.3
+
+- Ed25519 (RFC 8032) in pure Racket: curve constants derived in code
+  (d as -121665/121666 reduced, the base point x recovered from
+  y = 4/5, no transcribed tables), complete-addition-law point
+  arithmetic in extended homogeneous coordinates, canonical decoding
+  on both points and the scalar S (malleable S >= L encodings are
+  rejected).
+- EdDSA signing and verification in JWS (RFC 8037 section 3.1,
+  PureEdDSA over the raw signing input): `jws-sign` accepts
+  `#:alg 'EdDSA` with an `ed25519-private-key`;
+  `jws-verify` accepts `ed25519-public-key`.
+- Key lifecycle: `make-ed25519-keypair`, `make-ed25519-public-key`,
+  `make-ed25519-private-key`, `ed25519-keypair-seed` and
+  `ed25519-public-key-a`.
+- JWK (RFC 8037): `kty` `"OKP"` with `crv` `"Ed25519"`, public `x`
+  and optional private `d`; `jwk->key` returns the private key when
+  `d` is present, `jwk->verification-key` always builds from `x`.
+- Vectors: RFC 8032 section 7.1 (TEST 1-3 and the SHA(abc) test) for
+  derivation, signing and verification, a malleability negative
+  (S + L rejected), non-canonical and wrong-size inputs, plus OpenSSL
+  cross-validation of the RFC signatures through raw SPKI keys where
+  the CLI supports Ed25519 (LibreSSL builds skip silently).
+
 ## 0.1
 
 - Initial repository slice: base64url codec per RFC 4648 section 5 as

@@ -97,6 +97,28 @@ Bridges a parsed JWK to the key value @litchar{jws-verify} expects:
 @litchar{oct} keys become HMAC secrets, @litchar{RSA} keys become RSA
 public keys. @litchar{jwk->key} is the same function.}
 
+@section[#:tag "eddsa"]{EdDSA (Ed25519)}
+
+PureEdDSA over the raw JWS signing input (RFC 8037 section 3.1,
+RFC 8032). Keys are 32-byte values: the public key is the point
+encoding, the private key is the seed.
+
+@racketblock[
+(define-values (pk sk)
+  (make-ed25519-keypair
+   (base64url-decode
+    "nWGxne_9WmC6hEr0kuwsxERJxWl7MmkZcDusAxyuf2A")))
+(define token (jws-sign #"payload" (hasheq 'typ "JWT") sk #:alg 'EdDSA))
+(jws-payload (jws-verify token pk #:algorithms '(EdDSA)))
+]
+
+Verification rejects non-canonical point encodings and scalars
+(@math{S >= L}), so malleable signatures fail closed. JWK keys of type
+@litchar{"OKP"} with @litchar{"crv"} @litchar{"Ed25519"} parse
+directly: @racket[jwk->key] returns a private key when @litchar{"d"}
+is present, and @racket[jwk->verification-key] always builds the
+public key from @litchar{"x"}.
+
 @section{Roadmap}
 
 Later slices add JWS compact verification (HS/RS families, then EdDSA

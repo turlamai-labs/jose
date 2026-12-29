@@ -5,7 +5,7 @@
 ;; defaults (alg allow-list, alg:none, crit, tampering, key type,
 ;; structure).
 
-(require rackunit racket/list racket/dict
+(require rackunit racket/list racket/string racket/dict
          jose
          (prefix-in v: "data/rfc7515.rkt"))
 
@@ -155,3 +155,89 @@
 (check-equal? (jwk-error-of (lambda () (jwks-parse "{\"keys\":7}")))
               'contract)                       ; keys not an array
 (check-true (pair? (jwks-parse "{\"keys\":[{\"kty\":\"oct\",\"k\":\"AA\"}]}")))
+
+;; --- EdDSA (RFC 8037 section 3.1 + RFC 8032 TEST 1 key) ---------------
+
+;; RFC 8032 section 7.1 TEST 1: seed 9d61..., public d75a...
+(define ed-seed
+  (base64url-decode
+   "nWGxne_9WmC6hEr0kuwsxERJxWl7MmkZcDusAxyuf2A"))
+(define ed-public
+  (base64url-decode
+   "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"))
+;; Sanity: this JWK pair is the RFC 8037 section 2 example, whose
+;; members are the TEST 1 key in base64url form.
+(check-equal? (base64url-encode ed-seed) "nWGxne_9WmC6hEr0kuwsxERJxWl7MmkZcDusAxyuf2A")
+
+(define ed-jwk
+  "{\"kty\":\"OKP\",\"crv\":\"Ed25519\",
+    \"d\":\"nWGxne_9WmC6hEr0kuwsxERJxWl7MmkZcDusAxyuf2A\",
+    \"x\":\"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo\"}")
+
+(check-equal? (jwk-okp-d (jwk-parse ed-jwk)) ed-seed)
+(check-equal? (jwk-okp-x (jwk-parse ed-jwk)) ed-public)
+(check-pred ed25519-private-key? (jwk->key (jwk-parse ed-jwk)))
+(check-pred ed25519-public-key? (jwk->verification-key (jwk-parse ed-jwk)))
+
+(let ()
+  (define sk (make-ed25519-private-key ed-seed))
+  (define pk (make-ed25519-public-key ed-public))
+  (define token (jws-sign #"eddsa round trip" #hasheq() sk #:alg 'EdDSA))
+  (define verified (jws-verify token pk #:algorithms '(EdDSA)))
+  (check-equal? (jws-payload verified) #"eddsa round trip")
+  (check-equal? (hash-ref (jws-header-jsexpr verified) 'alg) "EdDSA")
+  ;; Default allow-list does not admit EdDSA.
+  (check-exn
+   exn:fail:jws?
+   (lambda () (jws-verify token pk)))
+  ;; Key-type mismatches fail closed: verification crosses algorithms
+  ;; inside the allowed union, signing rejects non-signing key types
+  ;; at the contract boundary (as RSA keys always were).
+  (check-exn
+   exn:fail:jws?
+   (lambda () (jws-verify token (make-hmac-key #"0123456789abcdef0123456789abcdef")
+                           #:algorithms '(EdDSA HS256))))
+  (check-exn
+   exn:fail:contract?
+   (lambda () (jws-sign #"x" #hasheq() pk #:alg 'EdDSA)))
+  ;; Tampering breaks verification.
+  (define parts (string-split token "." #:trim? #f))
+  (define tampered
+    (string-append (first parts) "." (second parts) "."
+                   (base64url-encode
+                    (bytes-append (subbytes (base64url-decode (third parts)) 0 63)
+                                  (bytes
+                                   (bitwise-xor
+                                    (bytes-ref (base64url-decode (third parts)) 63)
+                                    1))))))
+  (check-exn
+   exn:fail:jws?
+   (lambda () (jws-verify tampered pk #:algorithms '(EdDSA))))
+  ;; A different public key fails.
+  (check-exn
+   exn:fail:jws?
+   (lambda ()
+     (jws-verify token
+                  (make-ed25519-public-key
+                   (base64url-decode
+                    "PUAXw-hDiVqStwqnTRt-vJyYLM8uxJaMwM1V8Sr0Zgw"))
+                  #:algorithms '(EdDSA)))))
+
+;; make-ed25519-keypair: the derived public key matches the RFC key.
+(let ()
+  (define-values (pk sk) (make-ed25519-keypair ed-seed))
+  (check-equal? (ed25519-public-key-a pk) ed-public)
+  (check-equal? (ed25519-keypair-seed sk) ed-seed)
+  (check-equal?
+   (jws-payload
+    (jws-verify (jws-sign #"kp" #hasheq() sk #:alg 'EdDSA)
+                pk #:algorithms '(EdDSA)))
+   #"kp"))
+
+;; OKP with a foreign "crv" is rejected at parse time.
+(check-exn
+ exn:fail:contract?
+ (lambda ()
+   (jwk-parse
+    "{\"kty\":\"OKP\",\"crv\":\"Ed448\",
+      \"x\":\"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo\"}")))

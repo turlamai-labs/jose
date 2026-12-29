@@ -16,8 +16,10 @@ planned consumer: the family IdP.
 - `jose/jws.rkt` — JWS compact: HS256/384/512 sign+verify, RS256/384/512 verify (RFC 7515)
 - `jose/private/sha2.rkt` — pure-Racket SHA-256/384/512, constants derived not transcribed
 - `jose/private/hmac.rkt` — HMAC (RFC 2104)
+- `jose/private/ed25519.rkt` — pure-Racket Ed25519 (RFC 8032), constants derived in code
 - `jose/main.rkt` — public re-exports; a module appears here only after its RFC vectors pass
 - `jose-test/` — reference vectors and negative cases
+- `jose-test/data/wycheproof-eddsa.rkt` — Wycheproof EddsaVerify vectors (mechanically extracted)
 - `jose-doc/` — Scribble manual
 - `examples/jose-quickstart.rkt` — committed example, executed by CI
 
