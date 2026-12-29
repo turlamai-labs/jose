@@ -6,6 +6,7 @@
 
 (require "base64url.rkt"
          "digest.rkt"
+         "hmac.rkt"
          "jwk.rkt"
          "jws.rkt")
 
@@ -13,6 +14,7 @@
  jose-version
  (all-from-out "base64url.rkt")
  (all-from-out "digest.rkt")
+ (all-from-out "hmac.rkt")
  (all-from-out "jwk.rkt")
  (all-from-out "jws.rkt"))
 
